@@ -21,6 +21,7 @@ DEFAULTS = {
     "discover_oneshots_results": [],
     "discover_last_cached": None,
     "discover_last_query": "",
+    "discover_results_context": None,
     "study_session_id": None,
     "study_target_key": None,
     "study_timer_paused": False,

@@ -157,27 +157,49 @@ def render_discover_view() -> None:
             st.warning("Please enter a study topic first.")
         else:
             api_category = CATEGORY_OPTIONS.get(cat_label, "All")
-            st.session_state.discover_last_query = query.strip()
+            clean_query = query.strip()
+            st.session_state.discover_last_query = clean_query
+            st.session_state.discover_playlists_results = []
+            st.session_state.discover_oneshots_results = []
+            st.session_state.discover_last_cached = None
+            st.session_state.discover_results_context = None
             with st.spinner("Finding educational study content..."):
                 try:
                     if mode == "Playlists":
-                        data = discover_playlists(query.strip(), category=api_category)
+                        data = discover_playlists(clean_query, category=api_category)
                         st.session_state.discover_playlists_results = data.get("playlists", [])
                     else:
-                        data = discover_oneshots(query.strip(), category=api_category)
+                        data = discover_oneshots(clean_query, category=api_category)
                         st.session_state.discover_oneshots_results = data.get("videos", [])
                     st.session_state.discover_last_cached = bool(data.get("cached", False))
+                    st.session_state.discover_results_context = {
+                        "query": clean_query,
+                        "category": api_category,
+                        "mode": mode,
+                    }
                     clear_stats_cache()
                 except APIError as exc:
                     st.error(exc.message)
 
-    render_cache_badge(st.session_state.discover_last_cached)
+    current_context = {
+        "query": query.strip(),
+        "category": CATEGORY_OPTIONS.get(cat_label, "All"),
+        "mode": mode,
+    }
+    results_match_current_search = (
+        st.session_state.discover_results_context == current_context
+    )
+    render_cache_badge(
+        st.session_state.discover_last_cached if results_match_current_search else None
+    )
     st.write("")
 
-    results = (
-        st.session_state.discover_playlists_results
-        if mode == "Playlists"
-        else st.session_state.discover_oneshots_results
-    )
-    if results or submitted:
+    results = []
+    if results_match_current_search:
+        results = (
+            st.session_state.discover_playlists_results
+            if mode == "Playlists"
+            else st.session_state.discover_oneshots_results
+        )
+    if results_match_current_search:
         _render_result_cards(results, mode)
