@@ -1,5 +1,7 @@
 """YouTube Data API v3 client calls (uses education_filter and youtube_helpers)."""
 
+import json
+
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
@@ -39,22 +41,36 @@ def _get_client():
 
 def _map_http_error(exc: HttpError) -> YouTubeAPIError:
     status = getattr(exc.resp, "status", 502)
-    text = str(exc)
-    if "quotaExceeded" in text:
+    try:
+        payload = json.loads(exc.content.decode("utf-8"))
+    except (AttributeError, UnicodeDecodeError, json.JSONDecodeError):
+        payload = {}
+    error = payload.get("error", {}) if isinstance(payload, dict) else {}
+    message = str(error.get("message", "")) if isinstance(error, dict) else ""
+    reasons = {
+        str(item.get("reason", ""))
+        for item in error.get("errors", [])
+        if isinstance(item, dict)
+    } if isinstance(error, dict) else set()
+    details = f"{message} {' '.join(reasons)}".lower()
+
+    if "quotaexceeded" in details:
         return YouTubeAPIError(
             "Daily YouTube API quota exceeded. Cached searches still work — please try again tomorrow.",
             status_code=429,
         )
-    if "keyInvalid" in text or "API_KEY_INVALID" in text:
+    if "keyinvalid" in details or "api_key_invalid" in details or "api key not valid" in details:
         return YouTubeAPIError(
             "YouTube API key in .env is invalid or restricted.",
             status_code=403,
         )
-    if status == 404 or "playlistNotFound" in text:
+    if status == 404 or "playlistnotfound" in details:
         return YouTubeAPIError(
             "YouTube playlist not found or is private.",
             status_code=404,
         )
+    if status == 400 and message:
+        return YouTubeAPIError(f"YouTube rejected the request: {message}")
     return YouTubeAPIError(f"YouTube API request failed (HTTP {status}).", status_code=502)
 
 
