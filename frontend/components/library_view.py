@@ -58,11 +58,11 @@ def _render_playlists_grid(playlists: list[dict]) -> None:
                 thumb = thumbnail_for_video(pl.get("thumbnail_video_id"))
 
                 if watched == 0:
-                    cta_label = "▶ Start Course"
+                    cta_label = "Start Course"
                 elif watched >= total and total > 0:
-                    cta_label = "↺ Review Course"
+                    cta_label = "Review Course"
                 else:
-                    cta_label = "▶ Continue Learning"
+                    cta_label = "Continue Learning"
 
                 with st.container(border=True):
                     if thumb:
@@ -102,7 +102,7 @@ def _render_oneshots_grid(oneshots: list[dict]) -> None:
     if not oneshots:
         st.markdown(
             '<div class="empty-state">'
-            '<div class="empty-state-title">🎯 No One-Shot Lectures Saved Yet</div>'
+            '<div class="empty-state-title">No One-Shot Lectures Saved Yet</div>'
             '<div class="empty-state-sub">Switch to <strong>Discover Courses → One-Shot Videos</strong> to save focused 20+ minute revision lectures.</div>'
             "</div>",
             unsafe_allow_html=True,
@@ -123,20 +123,20 @@ def _render_oneshots_grid(oneshots: list[dict]) -> None:
                     st.markdown(f'<div class="card-title">{safe_text(title)}</div>', unsafe_allow_html=True)
                     pills = [("ONE-SHOT", "pill-indigo")]
                     if item.get("duration_label"):
-                        pills.append((f"⏱ {item['duration_label']}", "pill-amber"))
+                        pills.append((item["duration_label"], "pill-amber"))
                     if int(item.get("watched", 0) or 0) == 1:
-                        pills.append(("✓ Done", "pill-green"))
+                        pills.append(("Done", "pill-green"))
                     render_pills(pills)
                     render_attribution_line(item.get("channel_title", ""))
 
-                    if st.button("▶ Watch Lecture", key=f"lib_open_os_{oid}", type="primary", use_container_width=True):
+                    if st.button("Watch Lecture", key=f"lib_open_os_{oid}", type="primary", use_container_width=True):
                         open_oneshot_player(item)
 
 
 def _render_quick_search(playlists: list[dict]) -> None:
     query = st.text_input(
         "Quick search inside your saved videos",
-        placeholder="🔎 Search inside your saved lectures (instant • uses 0 YouTube API quota)...",
+        placeholder="Search saved lectures...",
         label_visibility="collapsed",
         key="library_quick_search",
     )
@@ -162,7 +162,7 @@ def _render_quick_search(playlists: list[dict]) -> None:
                     st.markdown(f"**{badge}{safe_text(v['title'])}**")
                     st.caption(f"Course: {playlist_names.get(v['playlist_id'], 'Saved Course')}")
                 with c2:
-                    if st.button("▶ Watch", key=f"qs_play_{v['id']}", type="primary", use_container_width=True):
+                    if st.button("Watch", key=f"qs_play_{v['id']}", type="primary", use_container_width=True):
                         vids = get_playlist_videos(v["playlist_id"])
                         open_playlist_player(
                             v["playlist_id"],
@@ -174,7 +174,7 @@ def _render_quick_search(playlists: list[dict]) -> None:
 
 
 def render_library_view() -> None:
-    st.markdown('<div class="section-heading">📚 Study Library</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-heading">Study Library</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">'
         "Saved courses, one-shot lectures, and learning progress in this public demo."

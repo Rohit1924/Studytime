@@ -1,4 +1,4 @@
-"""StudyTube — Clean, distraction-free educational YouTube learning tool."""
+"""StudyTime — focused learning, study sessions, and progress."""
 
 import streamlit as st
 
@@ -11,7 +11,7 @@ from state import end_active_timer, init_state
 from styles import inject_styles
 
 st.set_page_config(
-    page_title="StudyTube — Focused Learning",
+    page_title="StudyTime — Focused Learning",
     page_icon="🎓",
     layout="wide",
 )
@@ -27,27 +27,25 @@ if not st.session_state.visit_logged:
     except APIError:
         pass
 
-# Crisp modern brand header
+# Product identity and shared-demo status.
 st.markdown(
     """
     <div class="brand-header">
         <div class="brand-left">
-            <div class="brand-logo">🎓</div>
+            <div class="brand-logo">ST</div>
             <div>
-                <div class="brand-name">StudyTube</div>
-                <div class="brand-tagline">Free study tools for playlists, one-shot lectures, notes & focus time.</div>
+                <div class="brand-name">StudyTime</div>
+                <div class="brand-tagline">Focused learning, measured progress.</div>
             </div>
         </div>
-        <div class="brand-badge">PUBLIC DEMO • NO LOGIN</div>
+        <div class="brand-badge">SHARED DEMO · NO LOGIN</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 st.caption(
-    "No account needed; library, notes, and study progress are shared. Public playlists "
-    "expire after 15 inactive days (max 30 days; limit: 10 playlists / 1,000 videos). "
-    "Don’t save private information."
+    "Library, notes, and study progress are shared in this demo. Avoid saving private information."
 )
 
 # Dedicated full-width Player view when watching a course or one-shot
@@ -58,9 +56,9 @@ if st.session_state.selected_playlist is not None or st.session_state.selected_o
 # Public navigation
 nav_cols = st.columns(3, gap="small")
 pages = [
-    ("My Library", "📚 My Library"),
-    ("Discover", "🔍 Discover Courses"),
-    ("Study Time & Stats", "📊 Study Analytics"),
+    ("My Library", "My Library"),
+    ("Discover", "Discover Courses"),
+    ("Study Time & Stats", "Study Analytics"),
 ]
 
 for col, (page_key, label) in zip(nav_cols[:3], pages):

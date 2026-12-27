@@ -18,7 +18,7 @@ from state import open_oneshot_player, open_playlist_player, safe_text
 
 
 def _render_add_playlist_expander() -> None:
-    with st.expander("➕ Add a YouTube Playlist by URL", expanded=False):
+    with st.expander("Add a YouTube Playlist by URL", expanded=False):
         with st.form("manual_add_playlist_form", clear_on_submit=True):
             col1, col2 = st.columns([1.2, 2])
             with col1:
@@ -28,7 +28,7 @@ def _render_add_playlist_expander() -> None:
                     "YouTube Playlist URL",
                     placeholder="https://www.youtube.com/playlist?list=...",
                 )
-            submitted = st.form_submit_button("💾 Save Playlist")
+            submitted = st.form_submit_button("Save Playlist")
 
         if submitted:
             if not playlist_name.strip() or not playlist_url.strip():
@@ -61,9 +61,9 @@ def _render_result_cards(items: list[dict], mode: str) -> None:
         return
 
     heading = (
-        f"🎓 {len(items)} educational playlists found"
+        f"{len(items)} educational playlists found"
         if is_playlist
-        else f"🎯 {len(items)} educational one-shot videos found (20+ min)"
+        else f"{len(items)} educational one-shot videos found (20+ min)"
     )
     st.markdown(f"#### {heading}")
 
@@ -80,7 +80,7 @@ def _render_result_cards(items: list[dict], mode: str) -> None:
                 if not is_playlist:
                     pills = [("ONE-SHOT", "pill-indigo")]
                     if item.get("duration_label"):
-                        pills.append((f"⏱ {item['duration_label']}", "pill-green"))
+                        pills.append((item["duration_label"], "pill-green"))
                     render_pills(pills)
                 render_attribution_line(item.get("channel_title", ""), url)
 
@@ -90,7 +90,7 @@ def _render_result_cards(items: list[dict], mode: str) -> None:
 
                 if is_playlist:
                     pid = item.get("playlist_id")
-                    if pid and st.button("💾 Save & Open Playlist", key=f"disc_pl_{pid}"):
+                    if pid and st.button("Save & Open Playlist", key=f"disc_pl_{pid}"):
                         try:
                             saved = add_playlist(
                                 title, url or f"https://www.youtube.com/playlist?list={pid}"
@@ -104,7 +104,7 @@ def _render_result_cards(items: list[dict], mode: str) -> None:
                             st.error(exc.message)
                 else:
                     vid = item.get("video_id")
-                    if vid and st.button("💾 Save & Watch One-Shot", key=f"disc_os_{vid}"):
+                    if vid and st.button("Save & Watch One-Shot", key=f"disc_os_{vid}"):
                         try:
                             saved = save_oneshot(item)
                             clear_library_cache()
@@ -115,7 +115,7 @@ def _render_result_cards(items: list[dict], mode: str) -> None:
 
 
 def render_discover_view() -> None:
-    st.markdown('<div class="section-heading">🔍 Explore Study Content</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-heading">Explore Study Content</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">'
         "Find educational playlists and long-form one-shot lectures by topic or subject. "
@@ -150,7 +150,7 @@ def render_discover_view() -> None:
                 options=list(CATEGORY_OPTIONS.keys()),
             )
         with col_btn:
-            submitted = st.form_submit_button("🔍 Search", use_container_width=True)
+            submitted = st.form_submit_button("Search", use_container_width=True)
 
     if submitted:
         if not query.strip():

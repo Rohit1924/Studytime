@@ -28,7 +28,11 @@ def ensure_timer_started(
     ):
         return
 
-    if st.session_state.study_session_id is not None:
+    if st.session_state.study_session_finished:
+        if st.session_state.study_target_key == target_key:
+            return
+        end_active_timer()
+    elif st.session_state.study_session_id is not None:
         end_active_timer()
 
     try:
@@ -40,6 +44,7 @@ def ensure_timer_started(
         st.session_state.study_session_id = data.get("session_id")
         st.session_state.study_target_key = target_key
         st.session_state.study_timer_paused = False
+        st.session_state.study_session_finished = False
         st.session_state.study_session_seconds = int(data.get("seconds", 0))
         st.session_state.last_study_heartbeat = time.time()
     except APIError:
@@ -53,6 +58,7 @@ def render_live_timer(key_suffix: str) -> None:
     def _timer_fragment():
         session_id = st.session_state.study_session_id
         paused = st.session_state.study_timer_paused
+        finished = st.session_state.study_session_finished
         running = session_id is not None and not paused
         base_seconds = int(st.session_state.study_session_seconds or 0)
 
@@ -83,7 +89,11 @@ def render_live_timer(key_suffix: str) -> None:
         hint_text = (
             "Timer frozen — resume when ready"
             if paused
-            else ("Auto-saves every 30 seconds" if running else "Click Resume or open a video")
+            else (
+                "Auto-saves every 30 seconds"
+                if running
+                else ("Session saved for this video" if finished else "Click Resume or open a video")
+            )
         )
 
         st.markdown(
@@ -101,7 +111,7 @@ def render_live_timer(key_suffix: str) -> None:
         b1, b2 = st.columns(2, gap="small")
         with b1:
             if paused:
-                if st.button("▶ Resume", key=f"timer_resume_{key_suffix}", type="primary", use_container_width=True):
+                if st.button("Resume", key=f"timer_resume_{key_suffix}", type="primary", use_container_width=True):
                     try:
                         data = resume_study_session(session_id)
                         st.session_state.study_session_seconds = int(data.get("seconds", base_seconds))
@@ -111,7 +121,7 @@ def render_live_timer(key_suffix: str) -> None:
                     except APIError as exc:
                         st.error(exc.message)
             else:
-                if st.button("⏸ Pause", key=f"timer_pause_{key_suffix}", use_container_width=True):
+                if st.button("Pause", key=f"timer_pause_{key_suffix}", use_container_width=True):
                     try:
                         data = pause_study_session(session_id)
                         st.session_state.study_session_seconds = int(data.get("seconds", display_seconds))
@@ -122,8 +132,8 @@ def render_live_timer(key_suffix: str) -> None:
                     except APIError as exc:
                         st.error(exc.message)
         with b2:
-            if st.button("⏹ Finish", key=f"timer_stop_{key_suffix}", use_container_width=True):
-                end_active_timer()
+            if st.button("Finish Session", key=f"timer_stop_{key_suffix}", use_container_width=True):
+                end_active_timer(mark_finished=True)
                 st.toast("Study session saved!")
                 st.rerun()
 

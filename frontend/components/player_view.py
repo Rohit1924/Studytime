@@ -16,9 +16,9 @@ from state import close_player, open_playlist_player, safe_text
 
 
 def _render_topbar(title: str, meta_html: str) -> None:
-    col_back, col_info = st.columns([1.15, 5.85], gap="small")
+    col_back, col_info = st.columns([1.4, 5.6], gap="small")
     with col_back:
-        if st.button("← Back to Library", key="player_back_btn", use_container_width=True):
+        if st.button("Back to Library", key="player_back_btn", use_container_width=True):
             close_player()
     with col_info:
         st.markdown(
@@ -35,8 +35,8 @@ def _toggle_watched(
     is_watched: bool,
     key: str,
     on_update,
-    done_label: str = "✓ Completed (Undo)",
-    todo_label: str = "✓ Mark Completed",
+    done_label: str = "Completed · Undo",
+    todo_label: str = "Mark Completed",
 ) -> None:
     btn_label = done_label if is_watched else todo_label
     btn_type = "secondary" if is_watched else "primary"
@@ -60,9 +60,9 @@ def _render_oneshot_player(item: dict) -> None:
 
     meta = f"One-Shot Lecture • {safe_text(channel)}"
     if duration:
-        meta += f" • ⏱ {safe_text(duration)}"
-    meta += f' • <a href="{safe_text(url)}" target="_blank">Open on YouTube ↗</a>'
-    _render_topbar(f"🎯 {title}", meta)
+        meta += f" • {safe_text(duration)}"
+    meta += f' • <a href="{safe_text(url)}" target="_blank">Open on YouTube</a>'
+    _render_topbar(title, meta)
 
     ensure_timer_started(target_key=f"one_shot:{oid}", one_shot_id=oid)
 
@@ -81,7 +81,7 @@ def _render_oneshot_player(item: dict) -> None:
             _toggle_watched(is_watched, f"os_{oid}", _update_os)
         with a2:
             if is_watched:
-                st.markdown('<span class="pill pill-green" style="margin-top:8px;">Completed ✓</span>', unsafe_allow_html=True)
+                st.markdown('<span class="pill pill-green" style="margin-top:8px;">Completed</span>', unsafe_allow_html=True)
 
         desc = (item.get("description") or "").strip()
         if desc:
@@ -156,8 +156,8 @@ def _render_playlist_player(playlist_id: int, playlist_name: str) -> None:
         st.write("")
         # Playlist directly beneath the video (clean YouTube / Udemy tabs!)
         tab_list, tab_overview = st.tabs([
-            f"📋 Course Lectures ({len(videos)})",
-            "📈 Progress Overview",
+            f"Course Lectures ({len(videos)})",
+            "Progress Overview",
         ])
         with tab_list:
             render_up_next(playlist_id, playlist_name, videos, vid_row_id)
@@ -169,7 +169,7 @@ def _render_playlist_player(playlist_id: int, playlist_name: str) -> None:
             o3.metric("Remaining", len(videos) - watched_count)
             next_unwatched = next((v for v in videos if v.get("watched", 0) == 0), None)
             if next_unwatched and next_unwatched["id"] != vid_row_id:
-                if st.button("▶ Jump to Next Unwatched Lecture", type="primary", key=f"jump_unw_{playlist_id}"):
+                if st.button("Jump to Next Unwatched Lecture", type="primary", key=f"jump_unw_{playlist_id}"):
                     open_playlist_player(playlist_id, playlist_name, videos, start_video=next_unwatched)
 
     with side_col:

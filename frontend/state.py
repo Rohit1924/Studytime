@@ -25,6 +25,7 @@ DEFAULTS = {
     "study_session_id": None,
     "study_target_key": None,
     "study_timer_paused": False,
+    "study_session_finished": False,
     "study_session_seconds": 0,
     "last_study_heartbeat": 0.0,
     "visit_logged": False,
@@ -75,7 +76,7 @@ def thumbnail_for_video(video_id: str | None) -> str | None:
     return f"https://i.ytimg.com/vi/{video_id}/mqdefault.jpg"
 
 
-def end_active_timer() -> None:
+def end_active_timer(mark_finished: bool = False) -> None:
     """Stop and persist the currently running/paused study session safely."""
     session_id = st.session_state.study_session_id
     if session_id:
@@ -87,7 +88,9 @@ def end_active_timer() -> None:
         clear_stats_cache()
 
     st.session_state.study_session_id = None
-    st.session_state.study_target_key = None
+    if not mark_finished:
+        st.session_state.study_target_key = None
+    st.session_state.study_session_finished = mark_finished
     st.session_state.study_timer_paused = False
     st.session_state.last_study_heartbeat = 0.0
 

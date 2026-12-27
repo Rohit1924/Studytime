@@ -26,7 +26,7 @@ def render_side_notepad(target_type: str, target_id: int, title: str) -> None:
         st.session_state.loaded_note_key = note_key
 
     with st.container(border=True):
-        st.markdown("##### 📝 Study Notepad")
+        st.markdown("##### Study Notepad")
         st.caption("Jot down formulas, timestamps, or doubts while watching.")
 
         content = st.text_area(
@@ -44,7 +44,7 @@ def render_side_notepad(target_type: str, target_id: int, title: str) -> None:
         word_count = len((content or "").split())
         c1, c2 = st.columns(2, gap="small")
         with c1:
-            if st.button("💾 Save Notes", key=f"save_note_{note_key}", type="primary", use_container_width=True):
+            if st.button("Save Notes", key=f"save_note_{note_key}", type="primary", use_container_width=True):
                 try:
                     saved = save_note(target_type, target_id, content)
                     st.session_state.note_updated_at = saved.get("updated_at")
@@ -53,7 +53,7 @@ def render_side_notepad(target_type: str, target_id: int, title: str) -> None:
                     st.error(exc.message)
         with c2:
             st.download_button(
-                "⬇ Export .txt",
+                "Export as .txt",
                 data=content or "",
                 file_name=f"{_safe_filename(title)}.txt",
                 mime="text/plain",

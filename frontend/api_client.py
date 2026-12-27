@@ -47,7 +47,7 @@ def _request(method: str, path: str, timeout: int = 25, **kwargs):
 # Cached Reads
 # -----------------------------
 
-@st.cache_data(ttl=25)
+@st.cache_data(ttl=25, show_spinner="Loading your saved courses...")
 def _get_playlists_cached() -> list[dict]:
     return _request("GET", "/playlists")
 
@@ -56,7 +56,7 @@ def get_playlists() -> list[dict]:
     return _get_playlists_cached()
 
 
-@st.cache_data(ttl=25)
+@st.cache_data(ttl=25, show_spinner="Loading course lectures...")
 def _get_playlist_videos_cached(playlist_id: int) -> list[dict]:
     data = _request("GET", f"/playlists/{playlist_id}/videos")
     return data.get("videos", [])
@@ -66,7 +66,7 @@ def get_playlist_videos(playlist_id: int) -> list[dict]:
     return _get_playlist_videos_cached(playlist_id)
 
 
-@st.cache_data(ttl=25)
+@st.cache_data(ttl=25, show_spinner="Loading your saved lectures...")
 def _get_oneshots_cached() -> list[dict]:
     return _request("GET", "/oneshots")
 
@@ -75,7 +75,7 @@ def get_oneshots() -> list[dict]:
     return _get_oneshots_cached()
 
 
-@st.cache_data(ttl=15)
+@st.cache_data(ttl=15, show_spinner="Loading your study time...")
 def _get_study_stats_cached() -> dict:
     return _request("GET", "/study/stats", timeout=15)
 
@@ -84,7 +84,7 @@ def get_study_stats() -> dict:
     return _get_study_stats_cached()
 
 
-@st.cache_data(ttl=30)
+@st.cache_data(ttl=30, show_spinner="Loading usage insights...")
 def get_analytics_summary() -> dict:
     return _request("GET", "/analytics/summary", timeout=15)
 

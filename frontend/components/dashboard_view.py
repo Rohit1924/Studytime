@@ -25,7 +25,7 @@ def _kpi(label: str, value: str, foot: str, accent: str) -> None:
 
 
 def render_dashboard_view() -> None:
-    st.markdown('<div class="section-heading">📊 Study Analytics</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-heading">Study Analytics</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">'
         "Study activity recorded in this public demo."
@@ -69,7 +69,7 @@ def render_dashboard_view() -> None:
             y_domain = [0, max(1.0, max_hours * 1.25)]
             chart = (
                 alt.Chart(df)
-                .mark_bar(cornerRadiusTopLeft=8, cornerRadiusTopRight=8, color="#4f46e5", size=38)
+                .mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6, color="#23745f", size=38)
                 .encode(
                     x=alt.X("Day:N", sort=list(df["Day"]), axis=alt.Axis(labelAngle=0, title=None)),
                     y=alt.Y("Hours:Q", scale=alt.Scale(domain=y_domain), axis=alt.Axis(title="Hours", gridColor="#e2e8f0")),
@@ -85,7 +85,7 @@ def render_dashboard_view() -> None:
 
     with col_prog:
         with st.container(border=True):
-            st.markdown("##### 📚 Course Completion Progress")
+            st.markdown("##### Course Completion Progress")
             try:
                 playlists = get_playlists()
             except APIError:
@@ -107,7 +107,7 @@ def render_dashboard_view() -> None:
 
     with col_usage:
         with st.container(border=True):
-            st.markdown("##### 🌐 Platform Usage & API Quota Savings")
+            st.markdown("##### Platform Usage & API Quota Savings")
             st.caption(
                 "Anonymous estimates, not exact people or page views. "
                 "Search cache follows YouTube ToS (≤30 days)."

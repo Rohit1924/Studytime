@@ -18,15 +18,15 @@ def render_pills(items: list[tuple[str, str]]) -> None:
     st.markdown(html, unsafe_allow_html=True)
 
 
-def render_attribution_line(channel: str, youtube_url: str = "", link_label: str = "Open on YouTube ↗") -> None:
+def render_attribution_line(channel: str, youtube_url: str = "", link_label: str = "Open on YouTube") -> None:
     """Render channel attribution with optional direct YouTube link (ToS compliance)."""
     link_html = (
-        f' &nbsp;•&nbsp; <a href="{safe_text(youtube_url)}" target="_blank">{safe_text(link_label)}</a>'
+        f' &nbsp;·&nbsp; <a href="{safe_text(youtube_url)}" target="_blank">{safe_text(link_label)}</a>'
         if youtube_url
         else ""
     )
     st.markdown(
-        f'<div class="card-meta">👤 {safe_text(channel or "Unknown channel")}{link_html}</div>',
+        f'<div class="card-meta">{safe_text(channel or "Unknown channel")}{link_html}</div>',
         unsafe_allow_html=True,
     )
 
@@ -35,12 +35,12 @@ def render_cache_badge(cached_flag: bool | None) -> None:
     """Show whether the last search came from server cache or live YouTube API."""
     if cached_flag is True:
         render_pills([
-            ("⚡ Instant server cache — API quota saved", "pill-green"),
+            ("Instant cache · API quota saved", "pill-green"),
             ("Educational filter active", "pill-indigo"),
         ])
     elif cached_flag is False:
         render_pills([
-            ("🌐 Fresh from YouTube (cached for future searches)", "pill-amber"),
+            ("Fresh from YouTube · cached for future searches", "pill-amber"),
             ("Educational filter active", "pill-indigo"),
         ])
 
@@ -48,7 +48,7 @@ def render_cache_badge(cached_flag: bool | None) -> None:
 def render_confirm_delete_button(
     item_key: str,
     on_confirm: Callable[[], None],
-    label: str = "🗑️ Remove",
+    label: str = "Remove",
 ) -> None:
     """Reusable two-step delete button (prevents accidental deletions)."""
     confirm_key = f"confirm_del_{item_key}"
