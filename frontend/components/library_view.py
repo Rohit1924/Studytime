@@ -8,10 +8,12 @@ from api_client import (
     get_oneshots,
     get_playlist_videos,
     get_playlists,
+    remove_playlist,
     search_saved_videos,
 )
 from components.cards import (
     render_attribution_line,
+    render_confirm_delete_button,
     render_pills,
 )
 from state import (
@@ -81,6 +83,20 @@ def _render_playlists_grid(playlists: list[dict]) -> None:
                             open_playlist_player(pid, name, videos, start_video=next_unwatched)
                         except APIError as exc:
                             st.error(exc.message)
+
+                    def _remove_selected_playlist(selected_id: int = pid) -> None:
+                        try:
+                            remove_playlist(selected_id)
+                            clear_library_cache()
+                            st.rerun()
+                        except APIError as exc:
+                            st.error(exc.message)
+
+                    render_confirm_delete_button(
+                        f"playlist_{pid}",
+                        _remove_selected_playlist,
+                        label="Remove Playlist",
+                    )
 
     if len(playlists) > 6:
         st.write("")
@@ -177,7 +193,7 @@ def render_library_view() -> None:
     st.markdown('<div class="section-heading">Study Library</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-sub">'
-        "Saved courses, one-shot lectures, and learning progress in this public demo."
+        "Saved courses, one-shot lectures, and learning progress in this browser."
         "</div>",
         unsafe_allow_html=True,
     )

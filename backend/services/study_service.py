@@ -69,15 +69,15 @@ def finalize_session(db: Session, session: StudySession) -> int:
 
 def start_session(
     db: Session,
-    user_id: int | None = None,
+    owner_key: str | None = None,
     playlist_id: int | None = None,
     video_id: int | None = None,
     one_shot_id: int | None = None,
 ) -> StudySession:
     owner_clause = (
-        StudySession.user_id == user_id
-        if user_id is not None
-        else StudySession.user_id.is_(None)
+        StudySession.owner_key == owner_key
+        if owner_key is not None
+        else StudySession.owner_key.is_(None)
     )
     # End any previous running or paused session cleanly for this user.
     open_sessions = (
@@ -90,7 +90,7 @@ def start_session(
 
     now = utc_now_naive()
     session = StudySession(
-        user_id=user_id,
+        owner_key=owner_key,
         playlist_id=playlist_id,
         video_id=video_id,
         one_shot_id=one_shot_id,
@@ -151,15 +151,15 @@ def resume_session(db: Session, session: StudySession) -> dict:
     return heartbeat_session(db, session, playing=True)
 
 
-def compute_study_stats(db: Session, user_id: int | None = None) -> dict:
+def compute_study_stats(db: Session, owner_key: str | None = None) -> dict:
     """
     Aggregate study time using local calendar dates (fixing the UTC/IST mismatch)
     and include live elapsed seconds from any currently active session.
     """
     owner_clause = (
-        StudySession.user_id == user_id
-        if user_id is not None
-        else StudySession.user_id.is_(None)
+        StudySession.owner_key == owner_key
+        if owner_key is not None
+        else StudySession.owner_key.is_(None)
     )
     today = local_today()
     yesterday = today - timedelta(days=1)

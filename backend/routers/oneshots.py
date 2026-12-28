@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from auth import get_optional_user
+from auth import get_browser_owner
 from database import get_db
 from models import Note, OneShotVideo, StudySession, User, utc_now_naive
 from schemas import SaveOneShotRequest
@@ -11,8 +11,8 @@ from schemas import SaveOneShotRequest
 router = APIRouter(prefix="/oneshots", tags=["oneshots"])
 
 
-def _owner_filter(user_id: int | None):
-    return OneShotVideo.user_id == user_id if user_id is not None else OneShotVideo.user_id.is_(None)
+def _owner_filter(owner_key: str):
+    return OneShotVideo.owner_key == owner_key
 
 
 def _serialize_oneshot(item: OneShotVideo) -> dict:
@@ -33,12 +33,11 @@ def _serialize_oneshot(item: OneShotVideo) -> dict:
 @router.get("")
 def list_oneshots(
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    uid = current_user.id if current_user else None
     items = (
         db.query(OneShotVideo)
-        .filter(_owner_filter(uid))
+        .filter(_owner_filter(owner_key))
         .order_by(OneShotVideo.id.desc())
         .all()
     )
@@ -49,12 +48,11 @@ def list_oneshots(
 def save_oneshot(
     data: SaveOneShotRequest,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    uid = current_user.id if current_user else None
     existing = (
         db.query(OneShotVideo)
-        .filter(_owner_filter(uid), OneShotVideo.video_id == data.video_id.strip())
+        .filter(_owner_filter(owner_key), OneShotVideo.video_id == data.video_id.strip())
         .first()
     )
     if existing:
@@ -66,7 +64,7 @@ def save_oneshot(
 
     now = utc_now_naive()
     item = OneShotVideo(
-        user_id=uid,
+        owner_key=owner_key,
         video_id=data.video_id.strip(),
         title=data.title.strip(),
         channel_title=data.channel_title.strip(),
@@ -93,12 +91,11 @@ def set_oneshot_watched(
     one_shot_id: int,
     watched: int = Query(default=1, ge=0, le=1),
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    uid = current_user.id if current_user else None
     item = (
         db.query(OneShotVideo)
-        .filter(OneShotVideo.id == one_shot_id, _owner_filter(uid))
+        .filter(OneShotVideo.id == one_shot_id, _owner_filter(owner_key))
         .first()
     )
     if not item:
@@ -113,15 +110,11 @@ def set_oneshot_watched(
 def delete_oneshot(
     one_shot_id: int,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    if current_user is None:
-        raise HTTPException(status_code=401, detail="Sign in is required to delete a one-shot video.")
-
-    uid = current_user.id
     item = (
         db.query(OneShotVideo)
-        .filter(OneShotVideo.id == one_shot_id, _owner_filter(uid))
+        .filter(OneShotVideo.id == one_shot_id, _owner_filter(owner_key))
         .first()
     )
     if not item:

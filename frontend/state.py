@@ -31,6 +31,7 @@ DEFAULTS = {
     "visit_logged": False,
     "loaded_note_key": None,
     "note_updated_at": None,
+    "browser_owner_key": None,
 }
 
 

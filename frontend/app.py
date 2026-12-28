@@ -1,6 +1,9 @@
 """StudyTime — focused learning, study sessions, and progress."""
 
+import uuid
+
 import streamlit as st
+import streamlit.components.v1 as components
 
 from api_client import APIError, record_visit
 from components.dashboard_view import render_dashboard_view
@@ -18,6 +21,19 @@ st.set_page_config(
 
 init_state()
 inject_styles()
+
+owner_key = ""
+try:
+    owner_key = st.context.cookies.get("studytime_browser_owner") or ""
+except Exception:
+    owner_key = ""
+if not owner_key:
+    owner_key = uuid.uuid4().hex
+components.html(
+    f"<script>document.cookie='studytime_browser_owner={owner_key}; Path=/; Max-Age=31536000; SameSite=Lax'; localStorage.setItem('studytime_browser_owner', '{owner_key}')</script>",
+    height=0,
+)
+st.session_state.browser_owner_key = owner_key
 
 # Anonymous daily visit tracking once per browser session.
 if not st.session_state.visit_logged:
@@ -38,15 +54,12 @@ st.markdown(
                 <div class="brand-tagline">Focused learning, measured progress.</div>
             </div>
         </div>
-        <div class="brand-badge">SHARED DEMO · NO LOGIN</div>
+        <div class="brand-badge">PRIVATE STUDENT LIBRARY</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-st.caption(
-    "Library, notes, and study progress are shared in this demo. Avoid saving private information."
-)
 
 # Dedicated full-width Player view when watching a course or one-shot
 if st.session_state.selected_playlist is not None or st.session_state.selected_oneshot is not None:

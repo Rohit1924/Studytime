@@ -40,6 +40,7 @@ class Playlist(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, index=True, nullable=True)
+    owner_key = Column(String(128), index=True, nullable=True)
     name = Column(String, nullable=False)
     url = Column(String, unique=True, nullable=False)
     last_accessed_at = Column(DateTime, nullable=True)
@@ -63,6 +64,7 @@ class OneShotVideo(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, index=True, nullable=True)
+    owner_key = Column(String(128), index=True, nullable=True)
     video_id = Column(String, index=True, nullable=False)
     title = Column(String, nullable=False)
     channel_title = Column(String, default="", nullable=False)
@@ -85,6 +87,7 @@ class StudySession(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, index=True, nullable=True)
+    owner_key = Column(String(128), index=True, nullable=True)
     playlist_id = Column(Integer, ForeignKey("playlists.id"), nullable=True)
     video_id = Column(Integer, ForeignKey("videos.id"), nullable=True)
     one_shot_id = Column(Integer, nullable=True)
@@ -100,11 +103,12 @@ class Note(Base):
 
     __tablename__ = "notes"
     __table_args__ = (
-        UniqueConstraint("target_type", "target_id", name="uq_note_target"),
+        UniqueConstraint("owner_key", "target_type", "target_id", name="uq_note_owner_target"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, index=True, nullable=True)
+    owner_key = Column(String(128), index=True, nullable=True)
     target_type = Column(String(32), nullable=False, index=True)
     target_id = Column(Integer, nullable=False, index=True)
     content = Column(Text, default="", nullable=False)

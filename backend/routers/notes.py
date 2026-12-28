@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from auth import get_optional_user
+from auth import get_browser_owner
 from database import get_db
 from models import Note, User, utc_now_naive
 from schemas import NoteUpdateRequest
@@ -23,11 +23,10 @@ def get_note(
     target_type: str,
     target_id: int,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
     _validate_target(target_type)
-    uid = current_user.id if current_user else None
-    owner_clause = Note.user_id == uid if uid is not None else Note.user_id.is_(None)
+    owner_clause = Note.owner_key == owner_key
     note = (
         db.query(Note)
         .filter(owner_clause, Note.target_type == target_type, Note.target_id == target_id)
@@ -49,23 +48,27 @@ def save_note(
     target_id: int,
     data: NoteUpdateRequest,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
     _validate_target(target_type)
-    uid = current_user.id if current_user else None
+    owner_clause = Note.owner_key == owner_key
     now = utc_now_naive()
     note = (
         db.query(Note)
-        .filter(Note.target_type == target_type, Note.target_id == target_id)
+        .filter(
+            Note.target_type == target_type,
+            Note.target_id == target_id,
+            owner_clause,
+        )
         .first()
     )
     if note:
         note.content = data.content
-        note.user_id = uid
+        note.owner_key = owner_key
         note.updated_at = now
     else:
         note = Note(
-            user_id=uid,
+            owner_key=owner_key,
             target_type=target_type,
             target_id=target_id,
             content=data.content,

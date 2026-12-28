@@ -1,10 +1,12 @@
-"""Playlist and video management endpoints (scoped per user or guest library)."""
+"""Playlist and video management endpoints (scoped per browser library)."""
+
+import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from auth import get_optional_user
+from auth import get_browser_owner
 from config import (
     PUBLIC_DEMO_LIMITS,
     PUBLIC_DEMO_MAX_PLAYLISTS,
@@ -23,8 +25,8 @@ from services.youtube_service import YouTubeAPIError, get_playlist_videos
 router = APIRouter(tags=["playlists"])
 
 
-def _owner_filter(column, user_id: int | None):
-    return column == user_id if user_id is not None else column.is_(None)
+def _owner_filter(column, owner_key: str):
+    return column == owner_key
 
 
 def _serialize_video(video: Video) -> dict:
@@ -42,9 +44,8 @@ def _serialize_video(video: Video) -> dict:
 def add_playlist(
     data: AddPlaylistRequest,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    uid = current_user.id if current_user else None
     yt_playlist_id = extract_playlist_id(data.url)
     if not yt_playlist_id:
         raise HTTPException(
@@ -53,7 +54,7 @@ def add_playlist(
         )
 
     existing_rows = (
-        db.query(Playlist).filter(_owner_filter(Playlist.user_id, uid)).all()
+        db.query(Playlist).filter(_owner_filter(Playlist.owner_key, owner_key)).all()
     )
     for existing in existing_rows:
         if extract_playlist_id(existing.url) == yt_playlist_id:
@@ -68,36 +69,6 @@ def add_playlist(
             }
 
     remaining_videos = None
-    if PUBLIC_DEMO_LIMITS and uid is None:
-        purge_inactive_playlists(db)
-        playlist_count = db.query(func.count(Playlist.id)).filter(
-            Playlist.user_id.is_(None)
-        ).scalar() or 0
-        if playlist_count >= PUBLIC_DEMO_MAX_PLAYLISTS:
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    f"The shared demo already has {PUBLIC_DEMO_MAX_PLAYLISTS} saved playlists. "
-                    "Please try again after an inactive playlist expires."
-                ),
-            )
-
-        saved_video_count = (
-            db.query(func.count(Video.id))
-            .join(Playlist, Video.playlist_id == Playlist.id)
-            .filter(Playlist.user_id.is_(None))
-            .scalar()
-            or 0
-        )
-        remaining_videos = PUBLIC_DEMO_MAX_VIDEOS - saved_video_count
-        if remaining_videos <= 0:
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    f"The shared demo has reached its {PUBLIC_DEMO_MAX_VIDEOS}-video limit. "
-                    "Please try again after an inactive playlist expires."
-                ),
-            )
 
     try:
         yt_videos = get_playlist_videos(
@@ -125,11 +96,12 @@ def add_playlist(
     # Keep legacy UNIQUE(url) constraint happy even if another user saved same playlist.
     canonical_url = f"https://www.youtube.com/playlist?list={yt_playlist_id}"
     if db.query(Playlist).filter(Playlist.url == canonical_url).first():
-        canonical_url = f"{canonical_url}&owner={uid if uid is not None else 'guest'}"
+        owner_suffix = hashlib.sha256(owner_key.encode("utf-8")).hexdigest()[:24]
+        canonical_url = f"{canonical_url}&owner={owner_suffix}"
 
     saved_at = utc_now_naive()
     playlist = Playlist(
-        user_id=uid,
+        owner_key=owner_key,
         name=data.name.strip(),
         url=canonical_url,
         last_accessed_at=saved_at,
@@ -163,14 +135,11 @@ def add_playlist(
 @router.get("/playlists")
 def get_playlists(
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    if PUBLIC_DEMO_LIMITS:
-        purge_inactive_playlists(db)
-    uid = current_user.id if current_user else None
     playlists = (
         db.query(Playlist)
-        .filter(_owner_filter(Playlist.user_id, uid))
+        .filter(_owner_filter(Playlist.owner_key, owner_key))
         .order_by(Playlist.id.desc())
         .all()
     )
@@ -221,15 +190,11 @@ def get_playlists(
 def delete_playlist(
     playlist_id: int,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    if current_user is None:
-        raise HTTPException(status_code=401, detail="Sign in is required to delete a playlist.")
-
-    uid = current_user.id
     playlist = (
         db.query(Playlist)
-        .filter(Playlist.id == playlist_id, _owner_filter(Playlist.user_id, uid))
+        .filter(Playlist.id == playlist_id, _owner_filter(Playlist.owner_key, owner_key))
         .first()
     )
     if not playlist:
@@ -244,22 +209,15 @@ def delete_playlist(
 def get_playlist_videos_from_db(
     playlist_id: int,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    if PUBLIC_DEMO_LIMITS:
-        purge_inactive_playlists(db)
-    uid = current_user.id if current_user else None
     playlist = (
         db.query(Playlist)
-        .filter(Playlist.id == playlist_id, _owner_filter(Playlist.user_id, uid))
+        .filter(Playlist.id == playlist_id, _owner_filter(Playlist.owner_key, owner_key))
         .first()
     )
     if not playlist:
         raise HTTPException(status_code=404, detail="Playlist not found")
-
-    if PUBLIC_DEMO_LIMITS and uid is None:
-        playlist.last_accessed_at = utc_now_naive()
-        db.commit()
 
     videos = (
         db.query(Video)
@@ -281,21 +239,15 @@ def get_playlist_videos_from_db(
 def get_playlist_progress(
     playlist_id: int,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    if PUBLIC_DEMO_LIMITS:
-        purge_inactive_playlists(db)
-    uid = current_user.id if current_user else None
     playlist = (
         db.query(Playlist)
-        .filter(Playlist.id == playlist_id, _owner_filter(Playlist.user_id, uid))
+        .filter(Playlist.id == playlist_id, _owner_filter(Playlist.owner_key, owner_key))
         .first()
     )
     if not playlist:
         raise HTTPException(status_code=404, detail="Playlist not found")
-    if PUBLIC_DEMO_LIMITS and uid is None:
-        playlist.last_accessed_at = utc_now_naive()
-        db.commit()
 
     videos = (
         db.query(Video)
@@ -321,25 +273,20 @@ def set_video_watched(
     video_id: int,
     watched: int = Query(default=1, ge=0, le=1),
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
-    if PUBLIC_DEMO_LIMITS:
-        purge_inactive_playlists(db)
-    uid = current_user.id if current_user else None
     video = db.query(Video).filter(Video.id == video_id).first()
     if not video:
         raise HTTPException(status_code=404, detail="Video not found")
     playlist = (
         db.query(Playlist)
-        .filter(Playlist.id == video.playlist_id, _owner_filter(Playlist.user_id, uid))
+        .filter(Playlist.id == video.playlist_id, _owner_filter(Playlist.owner_key, owner_key))
         .first()
     )
     if not playlist:
         raise HTTPException(status_code=403, detail="Not authorized to update this video")
 
     video.watched = watched
-    if PUBLIC_DEMO_LIMITS and uid is None:
-        playlist.last_accessed_at = utc_now_naive()
     db.commit()
     return {"message": "Video updated", "video_id": video_id, "watched": video.watched}
 
@@ -349,16 +296,15 @@ def search_saved_videos(
     q: str = Query(default=""),
     playlist_id: int | None = None,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_optional_user),
+    owner_key: str = Depends(get_browser_owner),
 ):
     query_text = q.strip()
     if not query_text:
         return {"query": q, "playlist_id": playlist_id, "total": 0, "videos": []}
 
-    uid = current_user.id if current_user else None
     user_pl_ids = [
         r.id
-        for r in db.query(Playlist.id).filter(_owner_filter(Playlist.user_id, uid)).all()
+        for r in db.query(Playlist.id).filter(_owner_filter(Playlist.owner_key, owner_key)).all()
     ]
     if not user_pl_ids:
         return {"query": query_text, "playlist_id": playlist_id, "total": 0, "videos": []}
